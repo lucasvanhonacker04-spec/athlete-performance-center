@@ -10,6 +10,35 @@
   <title>Athlete Performance Center</title>
 
   <style>
+    .upload-box {
+  border: 2px dashed #55d6a0;
+  border-radius: 12px;
+  padding: 22px;
+  text-align: center;
+  margin-top: 15px;
+}
+
+.upload-box button {
+  margin-top: 10px;
+}
+
+.preview {
+  width: 100%;
+  max-height: 500px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-top: 15px;
+  background: #101827;
+}
+
+.plan-card {
+  background: #1b2a40;
+  border: 1px solid #354760;
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
     * { box-sizing: border-box; }
 
     body {
@@ -323,12 +352,43 @@
   </section>
 
   <section id="planning" class="page">
-    <h2>Weekplanning</h2>
-    <div class="section">
-      <p>Hier komt straks de mogelijkheid om je wekelijkse kajakschema te uploaden.</p>
-      <p class="muted">De app zal jouw kajakprogramma nooit zelfstandig veranderen.</p>
+  <h2>Mijn weekplanning</h2>
+
+  <div class="section">
+    <h3>🚣 Kajakschema uploaden</h3>
+
+    <p class="muted">
+      Upload het wekelijkse schema dat je van je trainer krijgt.
+    </p>
+
+    <div class="upload-box">
+      <p>📄 Kies een screenshot, foto of PDF.</p>
+
+      <input
+        id="planFile"
+        type="file"
+        accept="image/*,application/pdf"
+      >
+
+      <button class="secondary" onclick="previewPlan()">
+        Bestand bekijken
+      </button>
     </div>
-  </section>
+
+    <div id="planPreview"></div>
+
+    <button class="primary" onclick="savePlan()">
+      Schema opslaan
+    </button>
+
+    <p id="planMessage" class="success"></p>
+  </div>
+
+  <div class="section">
+    <h3>Mijn opgeslagen schema's</h3>
+    <div id="savedPlans"></div>
+  </div>
+</section>
 
   <section id="doelen" class="page">
     <h2>Mijn doelen</h2>
@@ -374,6 +434,7 @@
     }
 
     if (id === "history") renderTrainings();
+    if (id === "planning") renderPlans();
     updateCount();
   }
 
@@ -484,7 +545,218 @@
     document.getElementById("totalCount").textContent =
       getTrainings().length;
   }
+  // OPSLAG VAN KAJAKSCHEMA'S
+  const PLAN_DB = "athleteCenterPlans";
+  const PLAN_STORE = "plans";
+  let selectedPlan = null;
 
+  function openPlanDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(PLAN_DB, 1);
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(PLAN_STORE)) {
+          db.createObjectStore(PLAN_STORE, {
+            keyPath: "id",
+            autoIncrement: true
+          });
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function previewPlan() {
+    const file = document.getElementById("planFile").files[0];
+    const preview = document.getElementById("planPreview");
+    const message = document.getElementById("planMessage");
+
+    if (!file) {
+      message.textContent = "Kies eerst een bestand.";
+      return;
+    }
+
+    if (!file.type.startsWith("image/") &&
+        file.type !== "application/pdf") {
+      message.textContent = "Kies een afbeelding of PDF.";
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      message.textContent = "Het bestand mag maximaal 15 MB zijn.";
+      return;
+    }
+
+    selectedPlan = file;
+    preview.replaceChildren();
+
+    const url = URL.createObjectURL(file);
+
+    if (file.type === "application/pdf") {
+      const iframe = document.createElement("iframe");
+      iframe.src = url;
+      iframe.style.width = "100%";
+      iframe.style.height = "450px";
+      iframe.style.marginTop = "15px";
+      preview.appendChild(iframe);
+    } else {
+      const img = document.createElement("img");
+      img.src = url;
+      img.className = "preview";
+      img.alt = "Voorbeeld van je kajakschema";
+      preview.appendChild(img);
+    }
+
+    message.textContent = "Bestand klaar om op te slaan.";
+  }
+
+  async function savePlan() {
+    const message = document.getElementById("planMessage");
+
+    if (!selectedPlan) {
+      message.textContent = "Bekijk eerst een bestand.";
+      return;
+    }
+
+    try {
+      const db = await openPlanDatabase();
+
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(PLAN_STORE, "readwrite");
+        transaction.objectStore(PLAN_STORE).add({
+          name: selectedPlan.name,
+          type: selectedPlan.type,
+          file: selectedPlan,
+          date: new Date().toISOString()
+        });
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+
+      db.close();
+      selectedPlan = null;
+      document.getElementById("planFile").value = "";
+      document.getElementById("planPreview").replaceChildren();
+
+      message.textContent = "Je kajakschema is opgeslagen!";
+      renderPlans();
+    } catch (error) {
+      message.textContent = "Opslaan is mislukt. Probeer opnieuw.";
+    }
+  }
+
+  async function renderPlans() {
+    const container = document.getElementById("savedPlans");
+
+    try {
+      const db = await openPlanDatabase();
+
+      const plans = await new Promise((resolve, reject) => {
+        const request = db.transaction(PLAN_STORE)
+          .objectStore(PLAN_STORE).getAll();
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+
+      db.close();
+      container.replaceChildren();
+
+      if (plans.length === 0) {
+        container.textContent = "Je hebt nog geen schema's opgeslagen.";
+        return;
+      }
+
+      plans.sort((a, b) => b.id - a.id).forEach(plan => {
+        const card = document.createElement("div");
+        card.className = "plan-card";
+
+        const title = document.createElement("p");
+        title.textContent = "📄 " + plan.name;
+
+        const open = document.createElement("button");
+        open.className = "secondary";
+        open.textContent = "Schema bekijken";
+        open.addEventListener("click", () => viewPlan(plan.id));
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Schema verwijderen";
+        remove.addEventListener("click", () => deletePlan(plan.id));
+
+        card.append(title, open, remove);
+        container.appendChild(card);
+      });
+    } catch (error) {
+      container.textContent = "Je schema's konden niet geladen worden.";
+    }
+  }
+
+  async function viewPlan(id) {
+    try {
+      const db = await openPlanDatabase();
+
+      const plan = await new Promise((resolve, reject) => {
+        const request = db.transaction(PLAN_STORE)
+          .objectStore(PLAN_STORE).get(id);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+
+      db.close();
+
+      if (!plan) return;
+
+      const url = URL.createObjectURL(plan.file);
+      const preview = document.getElementById("planPreview");
+      preview.replaceChildren();
+
+      if (plan.type === "application/pdf") {
+        const iframe = document.createElement("iframe");
+        iframe.src = url;
+        iframe.style.width = "100%";
+        iframe.style.height = "450px";
+        preview.appendChild(iframe);
+      } else {
+        const img = document.createElement("img");
+        img.src = url;
+        img.className = "preview";
+        img.alt = "Opgeslagen kajakschema";
+        preview.appendChild(img);
+      }
+
+      document.getElementById("planMessage").textContent =
+        "Opgeslagen schema: " + plan.name;
+    } catch (error) {
+      document.getElementById("planMessage").textContent =
+        "Schema openen is mislukt.";
+    }
+  }
+
+  async function deletePlan(id) {
+    if (!confirm("Wil je dit schema verwijderen?")) return;
+
+    try {
+      const db = await openPlanDatabase();
+
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(PLAN_STORE, "readwrite");
+        transaction.objectStore(PLAN_STORE).delete(id);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+
+      db.close();
+      renderPlans();
+    } catch (error) {
+      alert("Verwijderen is mislukt.");
+    }
+  }
   document.getElementById("date").value =
     new Date().toLocaleDateString("en-CA");
 
