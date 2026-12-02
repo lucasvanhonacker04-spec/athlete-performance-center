@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -10,35 +9,6 @@
   <title>Athlete Performance Center</title>
 
   <style>
-    .upload-box {
-  border: 2px dashed #55d6a0;
-  border-radius: 12px;
-  padding: 22px;
-  text-align: center;
-  margin-top: 15px;
-}
-
-.upload-box button {
-  margin-top: 10px;
-}
-
-.preview {
-  width: 100%;
-  max-height: 500px;
-  object-fit: contain;
-  border-radius: 10px;
-  margin-top: 15px;
-  background: #101827;
-}
-
-.plan-card {
-  background: #1b2a40;
-  border: 1px solid #354760;
-  border-radius: 12px;
-  padding: 14px;
-  margin-top: 12px;
-  overflow-wrap: anywhere;
-}
     * { box-sizing: border-box; }
 
     body {
@@ -142,9 +112,7 @@
       resize: vertical;
     }
 
-    button {
-      cursor: pointer;
-    }
+    button { cursor: pointer; }
 
     .primary {
       width: 100%;
@@ -225,6 +193,141 @@
       color: #55d6a0;
       font-size: 13px;
       margin-top: 12px;
+    }
+
+    /* BESTAANDE KAJAKSCHEMA-OPSLAG */
+
+    .upload-box {
+      border: 2px dashed #55d6a0;
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    .upload-box button { margin-top: 10px; }
+
+    .preview {
+      width: 100%;
+      max-height: 500px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-top: 15px;
+      background: #101827;
+    }
+
+    .plan-card {
+      background: #1b2a40;
+      border: 1px solid #354760;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    /* NIEUWE WEEKKALENDER */
+
+    .calendar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin: 14px 0;
+      font-size: 12px;
+    }
+
+    .legend-item.kayak { color: #60a5fa; }
+    .legend-item.running { color: #4ade80; }
+    .legend-item.strength { color: #fb923c; }
+    .legend-item.cycling { color: #c084fc; }
+    .legend-item.other { color: #aab8ca; }
+
+    .calendar-navigation {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .calendar-navigation strong {
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .weekly-calendar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(145px, 1fr));
+      gap: 9px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .calendar-day {
+      min-width: 145px;
+      min-height: 125px;
+      padding: 11px;
+      border-radius: 10px;
+      background: #142136;
+      border: 1px solid #354760;
+    }
+
+    .calendar-day h4 {
+      margin: 0 0 10px;
+      font-size: 13px;
+    }
+
+    .calendar-empty {
+      color: #8293a9;
+      font-size: 12px;
+    }
+
+    .calendar-training {
+      padding: 9px;
+      margin: 8px 0;
+      border-radius: 7px;
+      background: #26384f;
+      border-left: 4px solid #94a3b8;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+
+    .calendar-training.kayak {
+      border-left-color: #60a5fa;
+    }
+
+    .calendar-training.running {
+      border-left-color: #4ade80;
+    }
+
+    .calendar-training.strength {
+      border-left-color: #fb923c;
+    }
+
+    .calendar-training.cycling {
+      border-left-color: #c084fc;
+    }
+
+    .calendar-training.other {
+      border-left-color: #aab8ca;
+    }
+
+    .calendar-training strong {
+      display: block;
+      margin-bottom: 5px;
+      color: #f4f7fb;
+    }
+
+    .calendar-training p {
+      margin: 4px 0;
+      color: #c2cede;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 520px) {
+      .calendar-navigation .secondary {
+        padding: 9px 8px;
+        font-size: 12px;
+      }
     }
   </style>
 </head>
@@ -352,43 +455,67 @@
   </section>
 
   <section id="planning" class="page">
-  <h2>Mijn weekplanning</h2>
+    <h2>Mijn weekplanning</h2>
 
-  <div class="section">
-    <h3>🚣 Kajakschema uploaden</h3>
+    <!-- NIEUWE WEEKKALENDER -->
 
-    <p class="muted">
-      Upload het wekelijkse schema dat je van je trainer krijgt.
-    </p>
+    <div class="section">
+      <h3>📅 Mijn trainingskalender</h3>
 
-    <div class="upload-box">
-      <p>📄 Kies een screenshot, foto of PDF.</p>
+      <div class="calendar-legend">
+        <span class="legend-item kayak">● Kajak / zwemmen</span>
+        <span class="legend-item running">● Lopen</span>
+        <span class="legend-item strength">● Kracht</span>
+        <span class="legend-item cycling">● Fietsen</span>
+        <span class="legend-item other">● Andere</span>
+      </div>
 
-      <input
-        id="planFile"
-        type="file"
-        accept="image/*,application/pdf"
-      >
+      <div class="calendar-navigation">
+        <button class="secondary" onclick="changeWeek(-1)">← Vorige</button>
+        <strong id="calendarWeek"></strong>
+        <button class="secondary" onclick="changeWeek(1)">Volgende →</button>
+      </div>
 
-      <button class="secondary" onclick="previewPlan()">
-        Bestand bekijken
-      </button>
+      <div id="weeklyCalendar" class="weekly-calendar"></div>
     </div>
 
-    <div id="planPreview"></div>
+    <!-- BESTAANDE KAJAKSCHEMA-UPLOAD -->
 
-    <button class="primary" onclick="savePlan()">
-      Schema opslaan
-    </button>
+    <div class="section">
+      <h3>🚣 Kajakschema uploaden</h3>
 
-    <p id="planMessage" class="success"></p>
-  </div>
+      <p class="muted">
+        Upload het wekelijkse schema dat je van je trainer krijgt.
+      </p>
 
-  <div class="section">
-    <h3>Mijn opgeslagen schema's</h3>
-    <div id="savedPlans"></div>
-  </div>
-</section>
+      <div class="upload-box">
+        <p>📄 Kies een screenshot, foto of PDF.</p>
+
+        <input
+          id="planFile"
+          type="file"
+          accept="image/*,application/pdf"
+        >
+
+        <button class="secondary" onclick="previewPlan()">
+          Bestand bekijken
+        </button>
+      </div>
+
+      <div id="planPreview"></div>
+
+      <button class="primary" onclick="savePlan()">
+        Schema opslaan
+      </button>
+
+      <p id="planMessage" class="success"></p>
+    </div>
+
+    <div class="section">
+      <h3>Mijn opgeslagen schema's</h3>
+      <div id="savedPlans"></div>
+    </div>
+  </section>
 
   <section id="doelen" class="page">
     <h2>Mijn doelen</h2>
@@ -434,7 +561,12 @@
     }
 
     if (id === "history") renderTrainings();
-    if (id === "planning") renderPlans();
+
+    if (id === "planning") {
+      renderPlans();
+      renderCalendar();
+    }
+
     updateCount();
   }
 
@@ -486,6 +618,10 @@
     document.getElementById("notes").value = "";
 
     updateCount();
+
+    if (document.getElementById("planning").classList.contains("active")) {
+      renderCalendar();
+    }
   }
 
   function renderTrainings() {
@@ -539,13 +675,190 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(trainings));
     renderTrainings();
     updateCount();
+
+    if (document.getElementById("planning").classList.contains("active")) {
+      renderCalendar();
+    }
   }
 
   function updateCount() {
     document.getElementById("totalCount").textContent =
       getTrainings().length;
   }
+
+  // NIEUWE WEEKKALENDER
+
+  let calendarWeekOffset = 0;
+
+  function changeWeek(direction) {
+    calendarWeekOffset += direction;
+    renderCalendar();
+  }
+
+  function getSportColorClass(sport) {
+    const name = (sport || "").toLowerCase();
+
+    if (name.includes("kajak") || name.includes("zwem")) {
+      return "kayak";
+    }
+
+    if (name.includes("lopen") || name.includes("loop")) {
+      return "running";
+    }
+
+    if (name.includes("kracht")) {
+      return "strength";
+    }
+
+    if (name.includes("fiets") || name.includes("cycling")) {
+      return "cycling";
+    }
+
+    return "other";
+  }
+
+  function renderCalendar() {
+    const calendar = document.getElementById("weeklyCalendar");
+    const weekLabel = document.getElementById("calendarWeek");
+
+    if (!calendar || !weekLabel) return;
+
+    const today = new Date();
+
+    const monday = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate()
+    );
+
+    const dayIndex = (monday.getDay() + 6) % 7;
+
+    monday.setDate(
+      monday.getDate() - dayIndex + calendarWeekOffset * 7
+    );
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const formatDate = date => date.toLocaleDateString("nl-BE", {
+      day: "numeric",
+      month: "short"
+    });
+
+    weekLabel.textContent =
+      formatDate(monday) + " – " + formatDate(sunday);
+
+    const trainings = getTrainings();
+
+    const dayNames = [
+      "Maandag",
+      "Dinsdag",
+      "Woensdag",
+      "Donderdag",
+      "Vrijdag",
+      "Zaterdag",
+      "Zondag"
+    ];
+
+    calendar.replaceChildren();
+
+    dayNames.forEach((dayName, index) => {
+      const date = new Date(monday);
+      date.setDate(monday.getDate() + index);
+
+      const dateKey = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+      ].join("-");
+
+      const dayColumn = document.createElement("div");
+      dayColumn.className = "calendar-day";
+
+      const heading = document.createElement("h4");
+      heading.textContent = dayName + " " + formatDate(date);
+
+      dayColumn.appendChild(heading);
+
+      const dayTrainings = trainings
+        .filter(training => training.date === dateKey)
+        .sort((a, b) =>
+          (a.type || "").localeCompare(b.type || "")
+        );
+
+      if (dayTrainings.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "calendar-empty";
+        empty.textContent = "Geen geregistreerde training";
+        dayColumn.appendChild(empty);
+      }
+
+      dayTrainings.forEach(training => {
+        const card = document.createElement("article");
+
+        card.className =
+          "calendar-training " +
+          getSportColorClass(training.sport);
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+          (training.sport || "Sport") +
+          " – " +
+          (training.type || "Training");
+
+        const duration = document.createElement("p");
+        duration.textContent =
+          "Duur: " + (training.duration || "—") + " minuten";
+
+        card.append(title, duration);
+
+        if (
+          training.distance !== null &&
+          training.distance !== undefined &&
+          training.distance !== ""
+        ) {
+          const distance = document.createElement("p");
+          distance.textContent =
+            "Afstand: " + training.distance + " km";
+
+          card.appendChild(distance);
+        }
+
+        if (training.feeling) {
+          const feeling = document.createElement("p");
+          feeling.textContent = "Gevoel: " + training.feeling;
+
+          card.appendChild(feeling);
+        }
+
+        if (
+          training.effort !== undefined &&
+          training.effort !== null
+        ) {
+          const effort = document.createElement("p");
+          effort.textContent =
+            "Zwaarte: " + training.effort + "/10";
+
+          card.appendChild(effort);
+        }
+
+        if (training.notes) {
+          const notes = document.createElement("p");
+          notes.textContent = "Notities: " + training.notes;
+
+          card.appendChild(notes);
+        }
+
+        dayColumn.appendChild(card);
+      });
+
+      calendar.appendChild(dayColumn);
+    });
+  }
+
   // OPSLAG VAN KAJAKSCHEMA'S
+
   const PLAN_DB = "athleteCenterPlans";
   const PLAN_STORE = "plans";
   let selectedPlan = null;
@@ -556,6 +869,7 @@
 
       request.onupgradeneeded = () => {
         const db = request.result;
+
         if (!db.objectStoreNames.contains(PLAN_STORE)) {
           db.createObjectStore(PLAN_STORE, {
             keyPath: "id",
@@ -626,6 +940,7 @@
 
       await new Promise((resolve, reject) => {
         const transaction = db.transaction(PLAN_STORE, "readwrite");
+
         transaction.objectStore(PLAN_STORE).add({
           name: selectedPlan.name,
           type: selectedPlan.type,
@@ -638,12 +953,16 @@
       });
 
       db.close();
+
       selectedPlan = null;
+
       document.getElementById("planFile").value = "";
       document.getElementById("planPreview").replaceChildren();
 
       message.textContent = "Je kajakschema is opgeslagen!";
+
       renderPlans();
+
     } catch (error) {
       message.textContent = "Opslaan is mislukt. Probeer opnieuw.";
     }
@@ -664,10 +983,12 @@
       });
 
       db.close();
+
       container.replaceChildren();
 
       if (plans.length === 0) {
-        container.textContent = "Je hebt nog geen schema's opgeslagen.";
+        container.textContent =
+          "Je hebt nog geen schema's opgeslagen.";
         return;
       }
 
@@ -691,8 +1012,10 @@
         card.append(title, open, remove);
         container.appendChild(card);
       });
+
     } catch (error) {
-      container.textContent = "Je schema's konden niet geladen worden.";
+      container.textContent =
+        "Je schema's konden niet geladen worden.";
     }
   }
 
@@ -714,6 +1037,7 @@
 
       const url = URL.createObjectURL(plan.file);
       const preview = document.getElementById("planPreview");
+
       preview.replaceChildren();
 
       if (plan.type === "application/pdf") {
@@ -732,6 +1056,7 @@
 
       document.getElementById("planMessage").textContent =
         "Opgeslagen schema: " + plan.name;
+
     } catch (error) {
       document.getElementById("planMessage").textContent =
         "Schema openen is mislukt.";
@@ -746,17 +1071,21 @@
 
       await new Promise((resolve, reject) => {
         const transaction = db.transaction(PLAN_STORE, "readwrite");
+
         transaction.objectStore(PLAN_STORE).delete(id);
+
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error);
       });
 
       db.close();
       renderPlans();
+
     } catch (error) {
       alert("Verwijderen is mislukt.");
     }
   }
+
   document.getElementById("date").value =
     new Date().toLocaleDateString("en-CA");
 
