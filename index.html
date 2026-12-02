@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Jouw persoonlijke sport- en prestatieplanner">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>Athlete Performance Center</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #101827;
+      color: #f4f7fb;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      padding: 24px 20px;
+      background: #172337;
+      border-bottom: 1px solid #293950;
+    }
+
+    header h1 {
+      font-size: 21px;
+      margin: 0 0 6px;
+    }
+
+    header p {
+      color: #9eafc5;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    main {
+      padding: 20px;
+      padding-bottom: 100px;
+    }
+
+    .welcome {
+      margin-bottom: 22px;
+    }
+
+    .welcome h2 {
+      font-size: 23px;
+      margin: 0 0 8px;
+    }
+
+    .welcome p {
+      color: #aab8ca;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: #1b2a40;
+      border: 1px solid #2a3d56;
+      padding: 18px;
+      border-radius: 15px;
+      min-height: 120px;
+    }
+
+    .symbol {
+      font-size: 25px;
+    }
+
+    .card h3 {
+      margin: 12px 0 5px;
+      font-size: 16px;
+    }
+
+    .card p {
+      margin: 0;
+      color: #aab8ca;
+      font-size: 12px;
+    }
+
+    .section {
+      background: #1b2a40;
+      padding: 18px;
+      border-radius: 15px;
+      margin-top: 20px;
+    }
+
+    .section h3 {
+      margin-top: 0;
+    }
+
+    .section p {
+      color: #aab8ca;
+      font-size: 14px;
+    }
+
+    .notice {
+      color: #55d6a0 !important;
+    }
+
+    .menu {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #172337;
+      border-top: 1px solid #293950;
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 4px;
+    }
+
+    .menu button {
+      background: none;
+      border: 0;
+      color: #aab8ca;
+      font-size: 11px;
+      padding: 5px;
+      cursor: pointer;
+    }
+
+    .menu button.active {
+      color: #55d6a0;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>ATHLETE PERFORMANCE CENTER</h1>
+    <p>Jouw sport. Jouw doelen. Jouw prestaties.</p>
+  </header>
+
+  <main>
+
+    <section id="dashboard" class="page active">
+
+      <div class="welcome">
+        <h2>Welkom terug!</h2>
+        <p>Hier volg je jouw volledige sportseizoen.</p>
+      </div>
+
+      <div class="grid">
+
+        <div class="card">
+          <div class="symbol">🚣</div>
+          <h3>Kajak</h3>
+          <p>200 m · 500 m · 1000 m</p>
+        </div>
+
+        <div class="card">
+          <div class="symbol">🏃</div>
+          <h3>Lopen</h3>
+          <p>Trainingen en doelen</p>
+        </div>
+
+        <div class="card">
+          <div class="symbol">🚴</div>
+          <h3>Andere sporten</h3>
+          <p>Fietsen, kracht, boulderen</p>
+        </div>
+
+        <div class="card">
+          <div class="symbol">🎯</div>
+          <h3>Piekplanning</h3>
+          <p>Wedstrijden en vorm</p>
+        </div>
+
+      </div>
+
+      <div class="section">
+        <h3>Deze week</h3>
+        <p>Je kajakschema en aanbevolen looptrainingen verschijnen hier.</p>
+        <p class="notice">Binnenkort beschikbaar</p>
+      </div>
+
+      <div class="section">
+        <h3>Jouw huidige vorm</h3>
+        <p>Hier komen je prestaties, evolutie en geschatte piekvorm.</p>
+      </div>
+
+    </section>
+
+    <section id="training" class="page">
+      <h2>Trainingen</h2>
+      <p>Hier registreren we straks al je uitgevoerde trainingen.</p>
+      <p>Kajak · Lopen · Kracht · Fietsen · Boulderen · Andere</p>
+    </section>
+
+    <section id="planning" class="page">
+      <h2>Weekplanning</h2>
+      <p>Hier upload je je kajakschema en krijg je je looptrainingen.</p>
+    </section>
+
+    <section id="doelen" class="page">
+      <h2>Mijn doelen</h2>
+      <p>Hier stel je jouw loop- en kajakdoelen en piekmomenten in.</p>
+    </section>
+
+  </main>
+
+  <nav class="menu">
+
+    <button class="active"
+      onclick="showPage('dashboard',this)">
+      🏠<br>Home
+    </button>
+
+    <button onclick="showPage('training',this)">
+      📋<br>Training
+    </button>
+
+    <button onclick="showPage('planning',this)">
+      📅<br>Planning
+    </button>
+
+    <button onclick="showPage('doelen',this)">
+      🎯<br>Doelen
+    </button>
+
+  </nav>
+
+  <script>
+    function showPage(id, button) {
+
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+
+      document.getElementById(id).classList.add('active');
+
+      document.querySelectorAll('.menu button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      button.classList.add('active');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+
+</body>
+</html>
