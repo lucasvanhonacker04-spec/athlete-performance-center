@@ -10,9 +10,7 @@
   <title>Athlete Performance Center</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -22,37 +20,37 @@
     }
 
     header {
-      padding: 24px 20px;
+      padding: 22px 18px;
       background: #172337;
       border-bottom: 1px solid #293950;
     }
 
     header h1 {
-      font-size: 21px;
+      font-size: 19px;
       margin: 0 0 6px;
     }
 
     header p {
       color: #9eafc5;
       margin: 0;
-      font-size: 13px;
+      font-size: 12px;
     }
 
     main {
-      padding: 20px;
+      padding: 18px;
       padding-bottom: 100px;
+      max-width: 700px;
+      margin: auto;
     }
 
-    .welcome {
-      margin-bottom: 22px;
-    }
+    .welcome { margin-bottom: 22px; }
 
     .welcome h2 {
       font-size: 23px;
-      margin: 0 0 8px;
+      margin-bottom: 7px;
     }
 
-    .welcome p {
+    .welcome p, .muted {
       color: #aab8ca;
       font-size: 14px;
     }
@@ -63,20 +61,19 @@
       gap: 12px;
     }
 
-    .card {
+    .card, .section {
       background: #1b2a40;
       border: 1px solid #2a3d56;
-      padding: 18px;
+      padding: 17px;
       border-radius: 15px;
-      min-height: 120px;
     }
 
-    .symbol {
-      font-size: 25px;
-    }
+    .card { min-height: 115px; }
+
+    .symbol { font-size: 25px; }
 
     .card h3 {
-      margin: 12px 0 5px;
+      margin: 10px 0 5px;
       font-size: 16px;
     }
 
@@ -86,24 +83,83 @@
       font-size: 12px;
     }
 
-    .section {
+    .section { margin-top: 18px; }
+
+    .section h3 { margin-top: 0; }
+
+    .page { display: none; }
+
+    .page.active { display: block; }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      color: #cbd6e5;
+      font-size: 13px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 13px;
+      background: #101827;
+      border: 1px solid #354760;
+      border-radius: 9px;
+      color: white;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px;
+      background: #55d6a0;
+      border: 0;
+      border-radius: 10px;
+      color: #10251e;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .secondary {
+      padding: 10px 13px;
+      background: #293d57;
+      border: 1px solid #435a77;
+      border-radius: 8px;
+      color: white;
+    }
+
+    .training {
       background: #1b2a40;
-      padding: 18px;
-      border-radius: 15px;
-      margin-top: 20px;
+      border: 1px solid #354760;
+      padding: 15px;
+      border-radius: 12px;
+      margin-top: 12px;
     }
 
-    .section h3 {
-      margin-top: 0;
+    .training h3 { margin: 0 0 8px; }
+
+    .training p {
+      color: #b6c4d5;
+      font-size: 13px;
+      margin: 6px 0;
     }
 
-    .section p {
-      color: #aab8ca;
-      font-size: 14px;
-    }
-
-    .notice {
-      color: #55d6a0 !important;
+    .delete {
+      margin-top: 10px;
+      color: #ff9a9a;
+      background: transparent;
+      border: 1px solid #824e59;
+      padding: 8px 11px;
+      border-radius: 7px;
     }
 
     .menu {
@@ -115,7 +171,8 @@
       border-top: 1px solid #293950;
       display: flex;
       justify-content: space-around;
-      padding: 12px 4px;
+      padding: 10px 2px;
+      z-index: 5;
     }
 
     .menu button {
@@ -123,142 +180,316 @@
       border: 0;
       color: #aab8ca;
       font-size: 11px;
-      padding: 5px;
-      cursor: pointer;
+      padding: 5px 8px;
     }
 
-    .menu button.active {
+    .menu button.active { color: #55d6a0; }
+
+    .empty {
+      color: #aab8ca;
+      font-size: 14px;
+      text-align: center;
+      padding: 22px 8px;
+    }
+
+    .success {
       color: #55d6a0;
-    }
-
-    .page {
-      display: none;
-    }
-
-    .page.active {
-      display: block;
+      font-size: 13px;
+      margin-top: 12px;
     }
   </style>
 </head>
 
 <body>
 
-  <header>
-    <h1>ATHLETE PERFORMANCE CENTER</h1>
-    <p>Jouw sport. Jouw doelen. Jouw prestaties.</p>
-  </header>
+<header>
+  <h1>ATHLETE PERFORMANCE CENTER</h1>
+  <p>Jouw sport. Jouw doelen. Jouw prestaties.</p>
+</header>
 
-  <main>
+<main>
 
-    <section id="dashboard" class="page active">
+  <section id="dashboard" class="page active">
+    <div class="welcome">
+      <h2>Welkom terug!</h2>
+      <p>Volg jouw volledige sportseizoen.</p>
+    </div>
 
-      <div class="welcome">
-        <h2>Welkom terug!</h2>
-        <p>Hier volg je jouw volledige sportseizoen.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="symbol">🚣</div>
+        <h3>Kajak</h3>
+        <p>200 m · 500 m · 1000 m</p>
       </div>
 
-      <div class="grid">
-
-        <div class="card">
-          <div class="symbol">🚣</div>
-          <h3>Kajak</h3>
-          <p>200 m · 500 m · 1000 m</p>
-        </div>
-
-        <div class="card">
-          <div class="symbol">🏃</div>
-          <h3>Lopen</h3>
-          <p>Trainingen en doelen</p>
-        </div>
-
-        <div class="card">
-          <div class="symbol">🚴</div>
-          <h3>Andere sporten</h3>
-          <p>Fietsen, kracht, boulderen</p>
-        </div>
-
-        <div class="card">
-          <div class="symbol">🎯</div>
-          <h3>Piekplanning</h3>
-          <p>Wedstrijden en vorm</p>
-        </div>
-
+      <div class="card">
+        <div class="symbol">🏃</div>
+        <h3>Lopen</h3>
+        <p>Trainingen en doelen</p>
       </div>
 
-      <div class="section">
-        <h3>Deze week</h3>
-        <p>Je kajakschema en aanbevolen looptrainingen verschijnen hier.</p>
-        <p class="notice">Binnenkort beschikbaar</p>
+      <div class="card">
+        <div class="symbol">🚴</div>
+        <h3>Andere sporten</h3>
+        <p>Fietsen, kracht, boulderen</p>
       </div>
 
-      <div class="section">
-        <h3>Jouw huidige vorm</h3>
-        <p>Hier komen je prestaties, evolutie en geschatte piekvorm.</p>
+      <div class="card">
+        <div class="symbol">🎯</div>
+        <h3>Piekplanning</h3>
+        <p>Wedstrijden en vorm</p>
       </div>
+    </div>
 
-    </section>
+    <div class="section">
+      <h3>Jouw sportactiviteiten</h3>
+      <p class="muted">Totaal geregistreerde trainingen:</p>
+      <h2 id="totalCount">0</h2>
+      <button class="primary" onclick="showPage('training')">
+        + Training toevoegen
+      </button>
+    </div>
+  </section>
 
-    <section id="training" class="page">
-      <h2>Trainingen</h2>
-      <p>Hier registreren we straks al je uitgevoerde trainingen.</p>
-      <p>Kajak · Lopen · Kracht · Fietsen · Boulderen · Andere</p>
-    </section>
+  <section id="training" class="page">
+    <h2>Training registreren</h2>
+    <p class="muted">Vul hier een training in die je werkelijk hebt uitgevoerd.</p>
 
-    <section id="planning" class="page">
-      <h2>Weekplanning</h2>
-      <p>Hier upload je je kajakschema en krijg je je looptrainingen.</p>
-    </section>
+    <div class="section">
 
-    <section id="doelen" class="page">
-      <h2>Mijn doelen</h2>
-      <p>Hier stel je jouw loop- en kajakdoelen en piekmomenten in.</p>
-    </section>
+      <label for="sport">Sport</label>
+      <select id="sport">
+        <option>Kajak</option>
+        <option>Lopen</option>
+        <option>Kracht</option>
+        <option>Fietsen</option>
+        <option>Boulderen</option>
+        <option>Andere</option>
+      </select>
 
-  </main>
+      <label for="type">Soort training</label>
+      <input id="type" type="text" value="Interval"
+             placeholder="Bijvoorbeeld interval, duurtraining...">
 
-  <nav class="menu">
+      <label for="date">Datum</label>
+      <input id="date" type="date">
 
-    <button class="active"
-      onclick="showPage('dashboard',this)">
-      🏠<br>Home
-    </button>
+      <label for="duration">Duur (minuten)</label>
+      <input id="duration" type="number" min="1"
+             value="60" placeholder="Bijvoorbeeld 60">
 
-    <button onclick="showPage('training',this)">
-      📋<br>Training
-    </button>
+      <label for="distance">Afstand (optioneel, km)</label>
+      <input id="distance" type="number" min="0" step="0.01"
+             placeholder="Bijvoorbeeld 5">
 
-    <button onclick="showPage('planning',this)">
-      📅<br>Planning
-    </button>
+      <label for="effort">Hoe zwaar voelde de training? (1-10)</label>
+      <select id="effort">
+        <option value="1">1 - Heel licht</option>
+        <option value="2">2 - Licht</option>
+        <option value="3">3 - Rustig</option>
+        <option value="4">4 - Matig</option>
+        <option value="5" selected>5 - Gemiddeld</option>
+        <option value="6">6 - Iets zwaar</option>
+        <option value="7">7 - Zwaar</option>
+        <option value="8">8 - Heel zwaar</option>
+        <option value="9">9 - Zeer zwaar</option>
+        <option value="10">10 - Maximaal ervaren</option>
+      </select>
 
-    <button onclick="showPage('doelen',this)">
-      🎯<br>Doelen
-    </button>
+      <label for="feeling">Hoe voelde je je?</label>
+      <select id="feeling">
+        <option>Goed</option>
+        <option>Normaal</option>
+        <option>Vermoeid</option>
+        <option>Zwaar</option>
+      </select>
 
-  </nav>
+      <label for="notes">Opmerkingen</label>
+      <textarea id="notes"
+        placeholder="Hoe ging de training? Wat wil je onthouden?"></textarea>
 
-  <script>
-    function showPage(id, button) {
+      <button class="primary" onclick="saveTraining()">
+        Training opslaan
+      </button>
 
-      document.querySelectorAll('.page').forEach(page => {
-        page.classList.remove('active');
-      });
+      <p id="message" class="success"></p>
+    </div>
+  </section>
 
-      document.getElementById(id).classList.add('active');
+  <section id="history" class="page">
+    <h2>Mijn trainingen</h2>
+    <p class="muted">Hier vind je al je opgeslagen activiteiten.</p>
+    <div id="trainingList"></div>
+  </section>
 
-      document.querySelectorAll('.menu button').forEach(btn => {
-        btn.classList.remove('active');
-      });
+  <section id="planning" class="page">
+    <h2>Weekplanning</h2>
+    <div class="section">
+      <p>Hier komt straks de mogelijkheid om je wekelijkse kajakschema te uploaden.</p>
+      <p class="muted">De app zal jouw kajakprogramma nooit zelfstandig veranderen.</p>
+    </div>
+  </section>
 
-      button.classList.add('active');
+  <section id="doelen" class="page">
+    <h2>Mijn doelen</h2>
+    <div class="section">
+      <p>Hier bouwen we jouw loopdoelen, kajakdoelen en piekplanning.</p>
+    </div>
+  </section>
+
+</main>
+
+<nav class="menu">
+  <button class="active" onclick="showPage('dashboard',this)">🏠<br>Home</button>
+  <button onclick="showPage('training',this)">➕<br>Toevoegen</button>
+  <button onclick="showPage('history',this)">📋<br>Trainingen</button>
+  <button onclick="showPage('planning',this)">📅<br>Planning</button>
+  <button onclick="showPage('doelen',this)">🎯<br>Doelen</button>
+</nav>
+
+<script>
+  const STORAGE_KEY = "athleteCenterTrainings";
+
+  function getTrainings() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function showPage(id, button) {
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+
+    document.querySelectorAll(".menu button").forEach(btn => {
+      btn.classList.remove("active");
+    });
+
+    if (button) {
+      button.classList.add("active");
     }
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js');
-      });
+    if (id === "history") renderTrainings();
+    updateCount();
+  }
+
+  function saveTraining() {
+    const sport = document.getElementById("sport").value;
+    const type = document.getElementById("type").value.trim();
+    const date = document.getElementById("date").value;
+    const duration = Number(document.getElementById("duration").value);
+    const distance = document.getElementById("distance").value;
+    const effort = Number(document.getElementById("effort").value);
+    const feeling = document.getElementById("feeling").value;
+    const notes = document.getElementById("notes").value.trim();
+
+    const message = document.getElementById("message");
+
+    if (!type || !date || !Number.isFinite(duration) || duration <= 0) {
+      message.textContent = "Vul de training, datum en een geldige duur in.";
+      return;
     }
-  </script>
+
+    const training = {
+      id: Date.now(),
+      sport,
+      type,
+      date,
+      duration,
+      distance: distance === "" ? null : Number(distance),
+      effort,
+      feeling,
+      notes
+    };
+
+    try {
+      const trainings = getTrainings();
+      trainings.push(training);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trainings));
+    } catch (error) {
+      message.textContent = "Opslaan lukte niet. Controleer de opslagruimte.";
+      return;
+    }
+
+    message.textContent = "Training succesvol opgeslagen!";
+
+    document.getElementById("type").value = "";
+    document.getElementById("duration").value = "60";
+    document.getElementById("distance").value = "";
+    document.getElementById("effort").value = "5";
+    document.getElementById("feeling").value = "Goed";
+    document.getElementById("notes").value = "";
+
+    updateCount();
+  }
+
+  function renderTrainings() {
+    const list = document.getElementById("trainingList");
+    const trainings = getTrainings().sort((a,b) =>
+      b.date.localeCompare(a.date)
+    );
+
+    if (trainings.length === 0) {
+      list.innerHTML = '<div class="empty">Je hebt nog geen trainingen opgeslagen.</div>';
+      return;
+    }
+
+    list.replaceChildren();
+
+    trainings.forEach(training => {
+      const card = document.createElement("article");
+      card.className = "training";
+
+      const title = document.createElement("h3");
+      title.textContent = training.sport + " – " + training.type;
+
+      const details = document.createElement("p");
+      details.textContent =
+        training.date + " · " + training.duration + " minuten · " +
+        training.feeling + " · Intensiteit " + training.effort + "/10";
+
+      const distance = document.createElement("p");
+      distance.textContent = training.distance !== null
+        ? "Afstand: " + training.distance + " km"
+        : "Geen afstand ingevuld";
+
+      const notes = document.createElement("p");
+      notes.textContent = training.notes || "Geen opmerkingen";
+
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "Training verwijderen";
+      remove.addEventListener("click", () => deleteTraining(training.id));
+
+      card.append(title, details, distance, notes, remove);
+      list.appendChild(card);
+    });
+  }
+
+  function deleteTraining(id) {
+    if (!confirm("Wil je deze training verwijderen?")) return;
+
+    const trainings = getTrainings().filter(item => item.id !== id);
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trainings));
+    renderTrainings();
+    updateCount();
+  }
+
+  function updateCount() {
+    document.getElementById("totalCount").textContent =
+      getTrainings().length;
+  }
+
+  document.getElementById("date").value =
+    new Date().toLocaleDateString("en-CA");
+
+  updateCount();
+</script>
 
 </body>
 </html>
