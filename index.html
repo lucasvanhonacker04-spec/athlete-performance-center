@@ -68,7 +68,6 @@
     }
 
     .card { min-height: 115px; }
-
     .symbol { font-size: 25px; }
 
     .card h3 {
@@ -83,11 +82,9 @@
     }
 
     .section { margin-top: 18px; }
-
     .section h3 { margin-top: 0; }
 
     .page { display: none; }
-
     .page.active { display: block; }
 
     label {
@@ -113,6 +110,11 @@
     }
 
     button { cursor: pointer; }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
     .primary {
       width: 100%;
@@ -195,8 +197,6 @@
       margin-top: 12px;
     }
 
-    /* BESTAANDE KAJAKSCHEMA-OPSLAG */
-
     .upload-box {
       border: 2px dashed #55d6a0;
       border-radius: 12px;
@@ -224,8 +224,6 @@
       margin-top: 12px;
       overflow-wrap: anywhere;
     }
-
-    /* NIEUWE WEEKKALENDER */
 
     .calendar-legend {
       display: flex;
@@ -291,25 +289,11 @@
       font-size: 12px;
     }
 
-    .calendar-training.kayak {
-      border-left-color: #60a5fa;
-    }
-
-    .calendar-training.running {
-      border-left-color: #4ade80;
-    }
-
-    .calendar-training.strength {
-      border-left-color: #fb923c;
-    }
-
-    .calendar-training.cycling {
-      border-left-color: #c084fc;
-    }
-
-    .calendar-training.other {
-      border-left-color: #aab8ca;
-    }
+    .calendar-training.kayak { border-left-color: #60a5fa; }
+    .calendar-training.running { border-left-color: #4ade80; }
+    .calendar-training.strength { border-left-color: #fb923c; }
+    .calendar-training.cycling { border-left-color: #c084fc; }
+    .calendar-training.other { border-left-color: #aab8ca; }
 
     .calendar-training strong {
       display: block;
@@ -323,6 +307,23 @@
       line-height: 1.4;
     }
 
+    .draft-session {
+      background: #142136;
+      border: 1px solid #435a77;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 12px 0;
+    }
+
+    .draft-session label { margin-top: 8px; }
+    .draft-session textarea { min-height: 100px; }
+    .draft-session .draft-date { margin-bottom: 8px; }
+    .planned-label {
+      color: #60a5fa;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
     @media (max-width: 520px) {
       .calendar-navigation .secondary {
         padding: 9px 8px;
@@ -331,7 +332,6 @@
     }
   </style>
 </head>
-
 <body>
 
 <header>
@@ -457,8 +457,6 @@
   <section id="planning" class="page">
     <h2>Mijn weekplanning</h2>
 
-    <!-- NIEUWE WEEKKALENDER -->
-
     <div class="section">
       <h3>📅 Mijn trainingskalender</h3>
 
@@ -479,8 +477,6 @@
       <div id="weeklyCalendar" class="weekly-calendar"></div>
     </div>
 
-    <!-- BESTAANDE KAJAKSCHEMA-UPLOAD -->
-
     <div class="section">
       <h3>🚣 Kajakschema uploaden</h3>
 
@@ -500,9 +496,49 @@
         <button class="secondary" onclick="previewPlan()">
           Bestand bekijken
         </button>
+
+        <button class="primary" id="readPlanButton" onclick="readPlan()">
+          Foto automatisch uitlezen
+        </button>
+
+        <p id="ocrStatus" class="muted" aria-live="polite"></p>
       </div>
 
       <div id="planPreview"></div>
+
+      <div id="ocrReview" class="section" style="display:none;">
+        <h3>📝 Herkende tekst controleren</h3>
+
+        <p class="muted">
+          Verbeter eerst eventuele OCR-fouten. Daarna maakt de app een voorstel voor de weekplanning. De originele foto blijft behouden.
+        </p>
+
+        <label for="ocrText">Herkende tekst</label>
+        <textarea id="ocrText" rows="12" style="min-height:220px;"></textarea>
+
+        <label for="planWeekStart">Maandag van de trainingsweek</label>
+        <input id="planWeekStart" type="date">
+
+        <button class="secondary" onclick="createDraftSessions()">
+          Trainingen herkennen en controleren
+        </button>
+      </div>
+
+      <div id="draftReview" class="section" style="display:none;">
+        <h3>📅 Voorstel voor je weekplanning</h3>
+
+        <p class="muted">
+          Controleer elke dag. Pas de inhoud aan als iets verkeerd herkend is. Alleen aangevinkte trainingen worden toegevoegd.
+        </p>
+
+        <div id="draftSessions"></div>
+
+        <button class="primary" onclick="addDraftSessionsToCalendar()">
+          Goedgekeurde trainingen aan kalender toevoegen
+        </button>
+
+        <p id="draftMessage" class="success"></p>
+      </div>
 
       <button class="primary" onclick="savePlan()">
         Schema opslaan
@@ -533,7 +569,7 @@
   <button onclick="showPage('planning',this)">📅<br>Planning</button>
   <button onclick="showPage('doelen',this)">🎯<br>Doelen</button>
 </nav>
-
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
   const STORAGE_KEY = "athleteCenterTrainings";
 
@@ -686,7 +722,7 @@
       getTrainings().length;
   }
 
-  // NIEUWE WEEKKALENDER
+  // WEEKKALENDER
 
   let calendarWeekOffset = 0;
 
@@ -786,7 +822,10 @@
           (a.type || "").localeCompare(b.type || "")
         );
 
-      if (dayTrainings.length === 0) {
+      const plannedSessions = getPlannedSessions()
+        .filter(session => session.date === dateKey);
+
+      if (dayTrainings.length === 0 && plannedSessions.length === 0) {
         const empty = document.createElement("p");
         empty.className = "calendar-empty";
         empty.textContent = "Geen geregistreerde training";
@@ -828,7 +867,6 @@
         if (training.feeling) {
           const feeling = document.createElement("p");
           feeling.textContent = "Gevoel: " + training.feeling;
-
           card.appendChild(feeling);
         }
 
@@ -846,10 +884,28 @@
         if (training.notes) {
           const notes = document.createElement("p");
           notes.textContent = "Notities: " + training.notes;
-
           card.appendChild(notes);
         }
 
+        dayColumn.appendChild(card);
+      });
+
+      plannedSessions.forEach(session => {
+        const card = document.createElement("article");
+        card.className = "calendar-training kayak";
+
+        const title = document.createElement("strong");
+        title.textContent = "🚣 Kajak – " + (session.title || "Training");
+
+        const label = document.createElement("p");
+        label.className = "planned-label";
+        label.textContent = "GEPLAND • UIT TRAINERSCHEMA";
+
+        const details = document.createElement("p");
+        details.textContent =
+          session.details || "Controleer de trainingsinhoud.";
+
+        card.append(title, label, details);
         dayColumn.appendChild(card);
       });
 
@@ -907,6 +963,12 @@
     selectedPlan = file;
     preview.replaceChildren();
 
+    document.getElementById("ocrStatus").textContent = "";
+    document.getElementById("ocrReview").style.display = "none";
+    document.getElementById("draftReview").style.display = "none";
+    document.getElementById("ocrText").value = "";
+    draftSessions = [];
+
     const url = URL.createObjectURL(file);
 
     if (file.type === "application/pdf") {
@@ -924,8 +986,387 @@
       preview.appendChild(img);
     }
 
-    message.textContent = "Bestand klaar om op te slaan.";
+    message.textContent = "Bestand klaar om te bekijken.";
   }
+
+  // AUTOMATISCH FOTO UITLEZEN
+
+  const PLANNED_KEY = "athleteCenterPlannedSessions";
+  let draftSessions = [];
+
+  function getPlannedSessions() {
+    try {
+      return JSON.parse(localStorage.getItem(PLANNED_KEY)) || [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function savePlannedSessions(items) {
+    localStorage.setItem(PLANNED_KEY, JSON.stringify(items));
+  }
+
+  async function readPlan() {
+    const status = document.getElementById("ocrStatus");
+    const button = document.getElementById("readPlanButton");
+    const review = document.getElementById("ocrReview");
+
+    if (!selectedPlan) {
+      status.textContent = "Kies eerst een foto en klik op Bestand bekijken.";
+      return;
+    }
+
+    if (!selectedPlan.type.startsWith("image/")) {
+      status.textContent =
+        "Deze uitleesfunctie leest voorlopig foto's. PDF-ondersteuning kan later worden toegevoegd.";
+      return;
+    }
+
+    if (typeof Tesseract === "undefined") {
+      status.textContent =
+        "De OCR-bibliotheek kon niet laden. Controleer je internetverbinding en vernieuw de app.";
+      return;
+    }
+
+    button.disabled = true;
+    review.style.display = "none";
+    document.getElementById("draftReview").style.display = "none";
+    status.textContent = "Tekstherkenning wordt gestart...";
+
+    try {
+      const result = await Tesseract.recognize(selectedPlan, "nld+eng", {
+        logger(info) {
+          if (info.status === "recognizing text") {
+            status.textContent =
+              "Foto uitlezen: " + Math.round(info.progress * 100) + "%";
+          } else if (info.status) {
+            status.textContent = "Bezig: " + info.status + "...";
+          }
+        }
+      });
+
+      const text = (result.data.text || "").trim();
+
+      if (!text) {
+        status.textContent =
+          "Geen tekst herkend. Probeer een scherpere foto met voldoende licht.";
+        return;
+      }
+
+      document.getElementById("ocrText").value = text;
+      review.style.display = "block";
+
+      status.textContent =
+        "Uitlezen voltooid. Controleer de herkende tekst.";
+
+    } catch (error) {
+      console.error("OCR-fout:", error);
+      status.textContent =
+        "Het uitlezen is mislukt. Probeer opnieuw.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+    function getCurrentMonday() {
+    const d = new Date();
+    const day = (d.getDay() + 6) % 7;
+
+    d.setDate(d.getDate() - day);
+
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  function addDaysToDate(dateString, days) {
+    const parts = dateString.split("-").map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+
+    d.setDate(d.getDate() + days);
+
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0")
+    ].join("-");
+  }
+
+  // HERKENDE TEKST OMZETTEN NAAR TRAININGEN PER DAG
+
+  function createDraftSessions() {
+    const raw = document.getElementById("ocrText").value.trim();
+    const monday = document.getElementById("planWeekStart").value;
+    const message = document.getElementById("draftMessage");
+
+    if (!raw || !monday) {
+      message.textContent =
+        "Vul de herkende tekst en de maandag van de juiste week in.";
+      return;
+    }
+
+    const dayNames = [
+      {name: "Maandag", aliases: ["maandag", "ma.", "monday", "mon"]},
+      {name: "Dinsdag", aliases: ["dinsdag", "di.", "tuesday", "tue"]},
+      {name: "Woensdag", aliases: ["woensdag", "wo.", "wednesday", "wed"]},
+      {name: "Donderdag", aliases: ["donderdag", "do.", "thursday", "thu"]},
+      {name: "Vrijdag", aliases: ["vrijdag", "vr.", "friday", "fri"]},
+      {name: "Zaterdag", aliases: ["zaterdag", "za.", "saturday", "sat"]},
+      {name: "Zondag", aliases: ["zondag", "zo.", "sunday", "sun"]}
+    ];
+
+    const lines = raw
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    const groups = dayNames.map(day => ({
+      ...day,
+      lines: []
+    }));
+
+    let currentDay = -1;
+
+    lines.forEach(line => {
+      const normalized = line.toLowerCase();
+      let found = -1;
+
+      dayNames.forEach((day, index) => {
+        if (
+          day.aliases.some(alias =>
+            normalized.startsWith(alias) ||
+            normalized.includes(alias + ":") ||
+            normalized.includes(alias + " ")
+          )
+        ) {
+          found = index;
+        }
+      });
+
+      if (found >= 0) {
+        currentDay = found;
+
+        const cleaned = line.replace(
+          /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma\.|di\.|wo\.|do\.|vr\.|za\.|zo\.)\s*[:\-]?\s*/i,
+          ""
+        ).trim();
+
+        if (cleaned) {
+          groups[currentDay].lines.push(cleaned);
+        }
+
+      } else if (currentDay >= 0) {
+        groups[currentDay].lines.push(line);
+      }
+    });
+
+    const foundGroups = groups.filter(group => group.lines.length);
+
+    draftSessions = [];
+
+    if (foundGroups.length) {
+
+      foundGroups.forEach(group => {
+        draftSessions.push({
+          id: "draft-" + group.name,
+          day: group.name,
+          date: addDaysToDate(
+            monday,
+            dayNames.findIndex(day => day.name === group.name)
+          ),
+          title: "Kajaktraining",
+          details: group.lines.join("\n"),
+          selected: true
+        });
+      });
+
+    } else {
+
+      // Geen duidelijke weekdagen gevonden.
+      // De gebruiker moet zelf de juiste dag controleren.
+
+      draftSessions.push({
+        id: "draft-unassigned",
+        day: "Dag controleren",
+        date: monday,
+        title: "Kajaktraining – dag controleren",
+        details: raw,
+        selected: false,
+        needsDayCheck: true
+      });
+    }
+
+    renderDraftSessions();
+
+    document.getElementById("draftReview").style.display = "block";
+
+    message.textContent = foundGroups.length
+      ? foundGroups.length +
+        " dag(en) herkend. Controleer de inhoud en datums voordat je ze toevoegt."
+      : "Geen weekdagen betrouwbaar herkend. Controleer zelf de juiste dag.";
+  }
+
+  // VOORSTEL VAN TRAININGEN TONEN EN AANPASSEN
+
+  function renderDraftSessions() {
+    const container = document.getElementById("draftSessions");
+
+    container.replaceChildren();
+
+    draftSessions.forEach((session, index) => {
+      const card = document.createElement("div");
+      card.className = "draft-session";
+
+      const checkboxLabel = document.createElement("label");
+      const checkbox = document.createElement("input");
+
+      checkbox.type = "checkbox";
+      checkbox.checked = !!session.selected;
+      checkbox.style.width = "auto";
+
+      checkbox.addEventListener("change", () => {
+        session.selected = checkbox.checked;
+      });
+
+      checkboxLabel.append(
+        checkbox,
+        document.createTextNode(" Deze training toevoegen")
+      );
+
+      const dayLabel = document.createElement("label");
+      dayLabel.textContent = "Dag en datum";
+
+      const dateInput = document.createElement("input");
+      dateInput.type = "date";
+      dateInput.value = session.date;
+      dateInput.className = "draft-date";
+
+      dateInput.addEventListener("change", () => {
+        session.date = dateInput.value;
+      });
+
+      const titleLabel = document.createElement("label");
+      titleLabel.textContent = "Naam van de training";
+
+      const titleInput = document.createElement("input");
+      titleInput.type = "text";
+      titleInput.value = session.title;
+
+      titleInput.addEventListener("input", () => {
+        session.title = titleInput.value;
+      });
+
+      const detailsLabel = document.createElement("label");
+      detailsLabel.textContent = "Volledige inhoud van de training";
+
+      const detailsInput = document.createElement("textarea");
+      detailsInput.value = session.details;
+      detailsInput.rows = 5;
+
+      detailsInput.addEventListener("input", () => {
+        session.details = detailsInput.value;
+      });
+
+      card.append(
+        checkboxLabel,
+        dayLabel,
+        dateInput,
+        titleLabel,
+        titleInput,
+        detailsLabel,
+        detailsInput
+      );
+
+      container.appendChild(card);
+    });
+  }
+
+  // GOEDGEKEURDE TRAININGEN AAN DE KALENDER TOEVOEGEN
+
+  function addDraftSessionsToCalendar() {
+    const approved = draftSessions.filter(session => session.selected);
+    const message = document.getElementById("draftMessage");
+
+    if (!approved.length) {
+      message.textContent = "Vink minstens één training aan.";
+      return;
+    }
+
+    if (
+      approved.some(session =>
+        !session.date || !session.details.trim()
+      )
+    ) {
+      message.textContent =
+        "Elke gekozen training moet een datum en inhoud hebben.";
+      return;
+    }
+
+    const existing = getPlannedSessions();
+
+    const additions = approved.map(session => ({
+      id: "plan-" + Date.now() + "-" +
+        Math.random().toString(16).slice(2),
+      sport: "Kajak",
+      title: session.title.trim() || "Kajaktraining",
+      details: session.details.trim(),
+      date: session.date,
+      source: selectedPlan ? selectedPlan.name : "Geüpload kajakschema",
+      createdAt: new Date().toISOString()
+    }));
+
+    try {
+      savePlannedSessions(existing.concat(additions));
+
+      // Toon meteen de week waarin het schema valt.
+
+      const firstDate = new Date(
+        approved[0].date + "T12:00:00"
+      );
+
+      const today = new Date();
+
+      const currentMonday = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate()
+      );
+
+      currentMonday.setDate(
+        currentMonday.getDate() -
+        ((currentMonday.getDay() + 6) % 7)
+      );
+
+      const targetMonday = new Date(
+        firstDate.getFullYear(),
+        firstDate.getMonth(),
+        firstDate.getDate()
+      );
+
+      targetMonday.setDate(
+        targetMonday.getDate() -
+        ((targetMonday.getDay() + 6) % 7)
+      );
+
+      calendarWeekOffset = Math.round(
+        (targetMonday - currentMonday) /
+        (7 * 24 * 60 * 60 * 1000)
+      );
+
+      renderCalendar();
+
+      message.textContent =
+        additions.length +
+        " geplande training(en) toegevoegd aan je kalender. Je originele trainersschema is niet gewijzigd.";
+
+    } catch (error) {
+      message.textContent =
+        "Opslaan is mislukt. Controleer de opslagruimte van je browser.";
+    }
+  }
+
+  // KAJAKSCHEMA OPSLAAN
 
   async function savePlan() {
     const message = document.getElementById("planMessage");
@@ -945,6 +1386,10 @@
           name: selectedPlan.name,
           type: selectedPlan.type,
           file: selectedPlan,
+
+          recognizedText:
+            document.getElementById("ocrText").value,
+
           date: new Date().toISOString()
         });
 
@@ -964,9 +1409,12 @@
       renderPlans();
 
     } catch (error) {
-      message.textContent = "Opslaan is mislukt. Probeer opnieuw.";
+      message.textContent =
+        "Opslaan is mislukt. Probeer opnieuw.";
     }
   }
+
+  // OPGESLAGEN SCHEMA'S TONEN
 
   async function renderPlans() {
     const container = document.getElementById("savedPlans");
@@ -1002,12 +1450,18 @@
         const open = document.createElement("button");
         open.className = "secondary";
         open.textContent = "Schema bekijken";
-        open.addEventListener("click", () => viewPlan(plan.id));
+
+        open.addEventListener("click", () => {
+          viewPlan(plan.id);
+        });
 
         const remove = document.createElement("button");
         remove.className = "delete";
         remove.textContent = "Schema verwijderen";
-        remove.addEventListener("click", () => deletePlan(plan.id));
+
+        remove.addEventListener("click", () => {
+          deletePlan(plan.id);
+        });
 
         card.append(title, open, remove);
         container.appendChild(card);
@@ -1018,6 +1472,8 @@
         "Je schema's konden niet geladen worden.";
     }
   }
+
+  // OPGESLAGEN SCHEMA BEKIJKEN
 
   async function viewPlan(id) {
     try {
@@ -1046,12 +1502,24 @@
         iframe.style.width = "100%";
         iframe.style.height = "450px";
         preview.appendChild(iframe);
+
       } else {
         const img = document.createElement("img");
         img.src = url;
         img.className = "preview";
         img.alt = "Opgeslagen kajakschema";
         preview.appendChild(img);
+      }
+
+      if (plan.recognizedText) {
+        document.getElementById("ocrText").value =
+          plan.recognizedText;
+
+        document.getElementById("ocrReview").style.display =
+          "block";
+
+        document.getElementById("ocrStatus").textContent =
+          "Opgeslagen herkende tekst geladen.";
       }
 
       document.getElementById("planMessage").textContent =
@@ -1062,6 +1530,8 @@
         "Schema openen is mislukt.";
     }
   }
+
+  // KAJAKSCHEMA VERWIJDEREN
 
   async function deletePlan(id) {
     if (!confirm("Wil je dit schema verwijderen?")) return;
@@ -1086,8 +1556,13 @@
     }
   }
 
+  // APP STARTEN
+
   document.getElementById("date").value =
     new Date().toLocaleDateString("en-CA");
+
+  document.getElementById("planWeekStart").value =
+    getCurrentMonday();
 
   updateCount();
 </script>
