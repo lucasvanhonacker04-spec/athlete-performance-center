@@ -318,6 +318,7 @@
     .draft-session label { margin-top: 8px; }
     .draft-session textarea { min-height: 100px; }
     .draft-session .draft-date { margin-bottom: 8px; }
+
     .planned-label {
       color: #60a5fa;
       font-size: 11px;
@@ -388,7 +389,6 @@
     <p class="muted">Vul hier een training in die je werkelijk hebt uitgevoerd.</p>
 
     <div class="section">
-
       <label for="sport">Sport</label>
       <select id="sport">
         <option>Kajak</option>
@@ -569,6 +569,7 @@
   <button onclick="showPage('planning',this)">📅<br>Planning</button>
   <button onclick="showPage('doelen',this)">🎯<br>Doelen</button>
 </nav>
+
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
   const STORAGE_KEY = "athleteCenterTrainings";
@@ -734,7 +735,7 @@
   function getSportColorClass(sport) {
     const name = (sport || "").toLowerCase();
 
-    if (name.includes("kajak") || name.includes("zwem")) {
+    if (name.includes("kajak") || name.includes("k1") || name.includes("zwem")) {
       return "kayak";
     }
 
@@ -892,10 +893,10 @@
 
       plannedSessions.forEach(session => {
         const card = document.createElement("article");
-        card.className = "calendar-training kayak";
+        card.className = "calendar-training " + getSportColorClass(session.sport || "Kajak");
 
         const title = document.createElement("strong");
-        title.textContent = "🚣 Kajak – " + (session.title || "Training");
+        title.textContent = (session.sport || "Kajak") + " – " + (session.title || "Training");
 
         const label = document.createElement("p");
         label.className = "planned-label";
@@ -906,6 +907,13 @@
           session.details || "Controleer de trainingsinhoud.";
 
         card.append(title, label, details);
+
+        if (session.duration) {
+          const duration = document.createElement("p");
+          duration.textContent = "Duur: " + session.duration + " minuten";
+          card.appendChild(duration);
+        }
+
         dayColumn.appendChild(card);
       });
 
@@ -993,6 +1001,8 @@
 
   const PLANNED_KEY = "athleteCenterPlannedSessions";
   let draftSessions = [];
+  let lastOCRWords = [];
+  let lastOCRImageWidth = 0;
 
   function getPlannedSessions() {
     try {
@@ -1006,13 +1016,126 @@
     localStorage.setItem(PLANNED_KEY, JSON.stringify(items));
   }
 
+  // De OCR-worker wordt één keer gestart en daarna opnieuw gebruikt.
+  let ocrWorker = null;
+  let ocrWorkerPromise = null;
+
+  async function getOCRWorker(status) {
+    if (ocrWorker) return ocrWorker;
+
+    if (!ocrWorkerPromise) {
+      ocrWorkerPromise = Tesseract.createWorker("nld", 1, {
+        logger(info) {
+          if (!status || !info.status) return;
+
+          if (info.status === "recognizing text") {
+            status.textContent =
+              "Foto uitlezen: " + Math.round(info.progress * 100) + "%";
+
+          } else if (info.status === "loading language traineddata") {
+            status.textContent = "Nederlandse taalmodule laden...";
+
+          } else if (info.status === "loading tesseract core") {
+            status.textContent = "Herkenningsmodule starten...";
+
+          } else {
+            status.textContent = "Bezig: " + info.status + "...";
+          }
+        }
+      }).then(worker => {
+        ocrWorker = worker;
+        return worker;
+
+      }).catch(error => {
+        ocrWorkerPromise = null;
+        throw error;
+      });
+    }
+
+    return ocrWorkerPromise;
+  }
+
+  // Verklein grote foto's tot maximaal 1800 pixels aan de langste zijde.
+  async function prepareImageForOCR(file) {
+    let source;
+    let closeSource = false;
+
+    if ("createImageBitmap" in window) {
+      source = await createImageBitmap(file);
+      closeSource = true;
+
+    } else {
+      source = await new Promise((resolve, reject) => {
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+
+        image.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(image);
+        };
+
+        image.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Afbeelding kon niet worden geopend."));
+        };
+
+        image.src = url;
+      });
+    }
+
+    const maxSide = 1800;
+
+    const scale = Math.min(
+      1,
+      maxSide / Math.max(source.width, source.height)
+    );
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
+
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.filter = "grayscale(1) contrast(1.12)";
+
+    context.drawImage(
+      source,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    if (closeSource && source.close) {
+      source.close();
+    }
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        blob => blob
+          ? resolve(blob)
+          : reject(new Error("Foto voorbereiden mislukt.")),
+        "image/jpeg",
+        0.88
+      );
+    });
+
+    return {
+      blob,
+      width: canvas.width,
+      height: canvas.height
+    };
+  }
+
   async function readPlan() {
     const status = document.getElementById("ocrStatus");
     const button = document.getElementById("readPlanButton");
     const review = document.getElementById("ocrReview");
 
     if (!selectedPlan) {
-      status.textContent = "Kies eerst een foto en klik op Bestand bekijken.";
+      status.textContent =
+        "Kies eerst een foto en klik op Bestand bekijken.";
       return;
     }
 
@@ -1031,19 +1154,24 @@
     button.disabled = true;
     review.style.display = "none";
     document.getElementById("draftReview").style.display = "none";
-    status.textContent = "Tekstherkenning wordt gestart...";
 
     try {
-      const result = await Tesseract.recognize(selectedPlan, "nld+eng", {
-        logger(info) {
-          if (info.status === "recognizing text") {
-            status.textContent =
-              "Foto uitlezen: " + Math.round(info.progress * 100) + "%";
-          } else if (info.status) {
-            status.textContent = "Bezig: " + info.status + "...";
-          }
-        }
-      });
+      status.textContent = "Foto verkleinen en voorbereiden...";
+
+      const imageForOCR = await prepareImageForOCR(selectedPlan);
+
+      status.textContent = "Herkenningsmodule klaarmaken...";
+
+      const worker = await getOCRWorker(status);
+
+      status.textContent = "Foto uitlezen...";
+
+      const result = await worker.recognize(imageForOCR.blob);
+
+      // Bewaar de woordposities zodat de tabel later rij per rij
+      // aan de juiste dag en trainingskolom gekoppeld kan worden.
+      lastOCRWords = result.data.words || [];
+      lastOCRImageWidth = imageForOCR.width;
 
       const text = (result.data.text || "").trim();
 
@@ -1061,13 +1189,16 @@
 
     } catch (error) {
       console.error("OCR-fout:", error);
+
       status.textContent =
-        "Het uitlezen is mislukt. Probeer opnieuw.";
+        "Het uitlezen is mislukt. Vernieuw de app en probeer opnieuw.";
+
     } finally {
       button.disabled = false;
     }
   }
-    function getCurrentMonday() {
+
+  function getCurrentMonday() {
     const d = new Date();
     const day = (d.getDay() + 6) % 7;
 
@@ -1093,7 +1224,210 @@
     ].join("-");
   }
 
-  // HERKENDE TEKST OMZETTEN NAAR TRAININGEN PER DAG
+  // TABEL VAN HET TRAINERSCHEMA RIJ PER RIJ UITLEZEN
+
+  function normalizeDayToken(value) {
+    const token = (value || "").toLowerCase().replace(/[^a-z]/g, "");
+
+    const days = {
+      ma: "Maandag", maandag: "Maandag", mon: "Maandag", monday: "Maandag",
+      di: "Dinsdag", dinsdag: "Dinsdag", tue: "Dinsdag", tuesday: "Dinsdag",
+      wo: "Woensdag", woe: "Woensdag", woensdag: "Woensdag", wed: "Woensdag", wednesday: "Woensdag",
+      do: "Donderdag", donderdag: "Donderdag", thu: "Donderdag", thursday: "Donderdag",
+      vr: "Vrijdag", vrijdag: "Vrijdag", fri: "Vrijdag", friday: "Vrijdag",
+      za: "Zaterdag", zat: "Zaterdag", zaterdag: "Zaterdag", sat: "Zaterdag", saturday: "Zaterdag",
+      zo: "Zondag", zon: "Zondag", zondag: "Zondag", sun: "Zondag", sunday: "Zondag"
+    };
+
+    return days[token] || null;
+  }
+
+  function detectTrainingType(value) {
+    const text = (value || "").toLowerCase();
+
+    if (/zwem/.test(text)) return "Zwemmen";
+    if (/kracht/.test(text)) return "Kracht";
+    if (/stab|romp|mobiliteit/.test(text)) return "Mobiliteit-stabiliteit";
+    if (/lopen|loop/.test(text)) return "Lopen";
+    if (/\bk1\b|kajak|canoe/.test(text)) return "K1";
+
+    return value || "Training";
+  }
+
+  function buildRowsFromOCRLayout() {
+    if (!lastOCRWords.length || !lastOCRImageWidth) return [];
+
+    const words = lastOCRWords
+      .filter(word => word.text && word.bbox &&
+        Number.isFinite(word.bbox.x0) &&
+        Number.isFinite(word.bbox.y0) &&
+        Number.isFinite(word.bbox.x1) &&
+        Number.isFinite(word.bbox.y1))
+      .map(word => ({
+        text: word.text.trim(),
+        x: (word.bbox.x0 + word.bbox.x1) / 2 / lastOCRImageWidth,
+        y: (word.bbox.y0 + word.bbox.y1) / 2,
+        height: Math.max(1, word.bbox.y1 - word.bbox.y0)
+      }))
+      .filter(word => word.text);
+
+    if (!words.length) return [];
+
+    const heights = words.map(word => word.height).sort((a, b) => a - b);
+    const medianHeight = heights[Math.floor(heights.length / 2)] || 12;
+    const tolerance = Math.max(6, medianHeight * 0.75);
+
+    words.sort((a, b) => a.y - b.y || a.x - b.x);
+
+    // Groepeer woorden die op dezelfde horizontale tabelrij staan.
+    const rows = [];
+
+    words.forEach(word => {
+      let row = rows.find(candidate =>
+        Math.abs(candidate.y - word.y) <= tolerance
+      );
+
+      if (!row) {
+        row = { y: word.y, words: [] };
+        rows.push(row);
+      }
+
+      row.words.push(word);
+
+      row.y = row.words.reduce(
+        (sum, item) => sum + item.y, 0
+      ) / row.words.length;
+    });
+
+    rows.sort((a, b) => a.y - b.y);
+    rows.forEach(row => row.words.sort((a, b) => a.x - b.x));
+
+    // Zoek de daglabels in de linkerkolom.
+    const dayAnchors = [];
+
+    rows.forEach(row => {
+      row.words.forEach(word => {
+        if (word.x > 0.22) return;
+
+        const day = normalizeDayToken(word.text);
+
+        if (day && !dayAnchors.some(anchor =>
+          anchor.day === day &&
+          Math.abs(anchor.y - word.y) < medianHeight
+        )) {
+          dayAnchors.push({ day, y: word.y });
+        }
+      });
+    });
+
+    dayAnchors.sort((a, b) => a.y - b.y);
+
+    if (!dayAnchors.length) return [];
+
+    const result = [];
+    const seen = new Set();
+
+    rows.forEach(row => {
+      const rowWords = row.words;
+      const rowText = rowWords.map(word => word.text).join(" ").trim();
+
+      if (!rowText) return;
+
+      if (/^(dag|dag(en)?|training|trainingen|type|omschrijving|inhoud|duur|minuten?)(\s|$)/i.test(rowText)) {
+        return;
+      }
+
+      const typeWords = rowWords.filter(word =>
+        word.x >= 0.16 && word.x < 0.36
+      );
+
+      const descriptionWords = rowWords.filter(word =>
+        word.x >= 0.30 && word.x < 0.94
+      );
+
+      const minuteWords = rowWords.filter(word =>
+        word.x >= 0.88
+      );
+
+      let typeText = typeWords.map(word => word.text).join(" ").trim();
+
+      let description = descriptionWords
+        .filter(word => !minuteWords.includes(word))
+        .map(word => word.text)
+        .join(" ")
+        .trim();
+
+      const minutesText = minuteWords
+        .map(word => word.text)
+        .join(" ")
+        .trim();
+
+      if (!description || description.length < 2) {
+        const nonDayWords = rowWords.filter(word => {
+          if (word.x < 0.16) return false;
+          return !normalizeDayToken(word.text);
+        });
+
+        if (nonDayWords.length) {
+          description = nonDayWords
+            .filter(word => word.x < 0.94)
+            .map(word => word.text)
+            .join(" ")
+            .trim();
+        }
+      }
+
+      if (!description || description.length < 2) return;
+
+      if (/^(trainingen|omschrijving|inhoud|type|duur|#)$/i.test(description)) {
+        return;
+      }
+
+      const nearest = dayAnchors.reduce((best, anchor) => {
+        const distance = Math.abs(anchor.y - row.y);
+
+        return !best || distance < best.distance
+          ? { day: anchor.day, distance }
+          : best;
+      }, null);
+
+      if (!nearest) return;
+
+      typeText = typeText || description;
+
+      const category = detectTrainingType(typeText);
+
+      description = description.replace(
+        /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma|di|woe|wo|do|vr|zat|za|zon|zo)\.?\s+/i,
+        ""
+      ).trim();
+
+      if (!description) return;
+
+      const durationMatch = minutesText.match(/\d{1,3}/);
+      const duration = durationMatch ? Number(durationMatch[0]) : null;
+
+      const signature = [
+        nearest.day,
+        category,
+        description,
+        duration || ""
+      ].join("|").toLowerCase();
+
+      if (seen.has(signature)) return;
+
+      seen.add(signature);
+
+      result.push({
+        day: nearest.day,
+        category,
+        details: description,
+        duration
+      });
+    });
+
+    return result;
+  }
 
   function createDraftSessions() {
     const raw = document.getElementById("ocrText").value.trim();
@@ -1107,90 +1441,76 @@
     }
 
     const dayNames = [
-      {name: "Maandag", aliases: ["maandag", "ma.", "monday", "mon"]},
-      {name: "Dinsdag", aliases: ["dinsdag", "di.", "tuesday", "tue"]},
-      {name: "Woensdag", aliases: ["woensdag", "wo.", "wednesday", "wed"]},
-      {name: "Donderdag", aliases: ["donderdag", "do.", "thursday", "thu"]},
-      {name: "Vrijdag", aliases: ["vrijdag", "vr.", "friday", "fri"]},
-      {name: "Zaterdag", aliases: ["zaterdag", "za.", "saturday", "sat"]},
-      {name: "Zondag", aliases: ["zondag", "zo.", "sunday", "sun"]}
+      "Maandag",
+      "Dinsdag",
+      "Woensdag",
+      "Donderdag",
+      "Vrijdag",
+      "Zaterdag",
+      "Zondag"
     ];
 
-    const lines = raw
-      .split(/\r?\n/)
-      .map(line => line.trim())
-      .filter(Boolean);
+    let tableRows = buildRowsFromOCRLayout();
 
-    const groups = dayNames.map(day => ({
-      ...day,
-      lines: []
-    }));
+    // Terugvaloptie wanneer de OCR-positiegegevens niet beschikbaar zijn.
+    if (!tableRows.length) {
+      const lines = raw
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
 
-    let currentDay = -1;
+      let activeDay = null;
 
-    lines.forEach(line => {
-      const normalized = line.toLowerCase();
-      let found = -1;
+      lines.forEach(line => {
+        const cells = line
+          .split(/\t+|\s{2,}|\|/)
+          .map(cell => cell.trim())
+          .filter(Boolean);
 
-      dayNames.forEach((day, index) => {
-        if (
-          day.aliases.some(alias =>
-            normalized.startsWith(alias) ||
-            normalized.includes(alias + ":") ||
-            normalized.includes(alias + " ")
-          )
-        ) {
-          found = index;
-        }
-      });
+        const day = cells.map(normalizeDayToken).find(Boolean) ||
+          normalizeDayToken(line.split(/\s+/)[0]);
 
-      if (found >= 0) {
-        currentDay = found;
+        if (day) activeDay = day;
+        if (!activeDay) return;
 
-        const cleaned = line.replace(
-          /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma\.|di\.|wo\.|do\.|vr\.|za\.|zo\.)\s*[:\-]?\s*/i,
-          ""
-        ).trim();
+        const text = cells.length > 1
+          ? cells.slice(2).join(" ")
+          : line.replace(
+              /^(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma|di|woe|do|vr|zat|zon)\b\s*/i,
+              ""
+            );
 
-        if (cleaned) {
-          groups[currentDay].lines.push(cleaned);
-        }
+        if (!text || normalizeDayToken(text)) return;
 
-      } else if (currentDay >= 0) {
-        groups[currentDay].lines.push(line);
-      }
-    });
+        const category = detectTrainingType(text);
 
-    const foundGroups = groups.filter(group => group.lines.length);
-
-    draftSessions = [];
-
-    if (foundGroups.length) {
-
-      foundGroups.forEach(group => {
-        draftSessions.push({
-          id: "draft-" + group.name,
-          day: group.name,
-          date: addDaysToDate(
-            monday,
-            dayNames.findIndex(day => day.name === group.name)
-          ),
-          title: "Kajaktraining",
-          details: group.lines.join("\n"),
-          selected: true
+        tableRows.push({
+          day: activeDay,
+          category,
+          details: text,
+          duration: null
         });
       });
+    }
 
-    } else {
+    draftSessions = tableRows.map((row, index) => ({
+      id: "draft-" + index + "-" + row.day,
+      day: row.day,
+      date: addDaysToDate(monday, dayNames.indexOf(row.day)),
+      title: row.category,
+      sport: row.category,
+      details: row.details,
+      duration: row.duration,
+      selected: true
+    }));
 
-      // Geen duidelijke weekdagen gevonden.
-      // De gebruiker moet zelf de juiste dag controleren.
-
+    if (!draftSessions.length) {
       draftSessions.push({
         id: "draft-unassigned",
         day: "Dag controleren",
         date: monday,
-        title: "Kajaktraining – dag controleren",
+        title: "Training – dag controleren",
+        sport: "Kajak",
         details: raw,
         selected: false,
         needsDayCheck: true
@@ -1201,10 +1521,10 @@
 
     document.getElementById("draftReview").style.display = "block";
 
-    message.textContent = foundGroups.length
-      ? foundGroups.length +
-        " dag(en) herkend. Controleer de inhoud en datums voordat je ze toevoegt."
-      : "Geen weekdagen betrouwbaar herkend. Controleer zelf de juiste dag.";
+    message.textContent = tableRows.length
+      ? tableRows.length +
+        " afzonderlijke training(en) herkend. Controleer dag, inhoud en duur voordat je ze toevoegt."
+      : "Geen afzonderlijke tabelrijen herkend. Controleer de tekst en pas de trainingen handmatig aan.";
   }
 
   // VOORSTEL VAN TRAININGEN TONEN EN AANPASSEN
@@ -1235,7 +1555,8 @@
       );
 
       const dayLabel = document.createElement("label");
-      dayLabel.textContent = "Dag en datum";
+      dayLabel.textContent =
+        "Dag en datum – " + (session.day || "controleren");
 
       const dateInput = document.createElement("input");
       dateInput.type = "date";
@@ -1308,18 +1629,17 @@
     const additions = approved.map(session => ({
       id: "plan-" + Date.now() + "-" +
         Math.random().toString(16).slice(2),
-      sport: "Kajak",
-      title: session.title.trim() || "Kajaktraining",
+      sport: session.sport || "Kajak",
+      title: session.title.trim() || "Training",
       details: session.details.trim(),
       date: session.date,
+      duration: session.duration || null,
       source: selectedPlan ? selectedPlan.name : "Geüpload kajakschema",
       createdAt: new Date().toISOString()
     }));
 
     try {
       savePlannedSessions(existing.concat(additions));
-
-      // Toon meteen de week waarin het schema valt.
 
       const firstDate = new Date(
         approved[0].date + "T12:00:00"
